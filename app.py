@@ -8,37 +8,115 @@ from PIL import Image
 from engine import RasterInput, load_image, classify_baseline, render_overlay, result_stats, png_bytes, mask_png, classify_multispectral, mask_geojson
 import storage
 
-st.set_page_config(page_title='UrbanScope', page_icon='🛰️', layout='wide')
+st.set_page_config(page_title='UrbanScope | Land-Cover Explorer', page_icon='🛰️', layout='wide', initial_sidebar_state='expanded')
+
+# Accessible light workspace, intentionally designed to remain readable on typical laptop displays.
 st.markdown("""<style>
-:root {color-scheme: dark}
-.stApp {background: radial-gradient(ellipse at 85% 0%,rgba(31,93,85,.20),transparent 43%), linear-gradient(145deg,#0b151b,#101821 60%,#0d161d);color:#e8f2f0}
-.block-container {padding-top:1.25rem;padding-bottom:4rem;max-width:1220px}
-[data-testid="stSidebar"] {background:linear-gradient(180deg,#14232c,#0d1921);border-right:1px solid #2b444a}
-[data-testid="stSidebar"] h2 {letter-spacing:.02em}
-.hero {padding:28px 30px;border-radius:18px;background:linear-gradient(110deg,#173b36,#18313f 67%,#173144);border:1px solid #41675f;margin-bottom:23px;box-shadow:0 12px 42px rgba(0,0,0,.15)}
-.hero h1 {margin:0;color:#f6fdf9;font-size:2.5rem;line-height:1.15;letter-spacing:-.035em}
-.hero p {color:#bfe0d5;margin:8px 0 0;font-size:1.02rem}
-.hero small {color:#8be0bf;font-weight:700;letter-spacing:.14em}
-[data-testid="stMetric"] {border:1px solid #315451;border-radius:14px;padding:15px 18px;background:#142a2d}
-[data-testid="stMetricValue"] {color:#a2f3c5}
-[data-testid="stTabs"] button {font-weight:600}
-[data-testid="stFileUploader"] {border-radius:12px}
-div.stButton>button[kind="primary"],div.stDownloadButton>button[kind="primary"] {background:#177b63;border:1px solid #58ae96;color:white}
-[data-testid="stAlert"] {border-radius:12px}
-h1,h2,h3 {letter-spacing:-.02em}
+/* Foundation */
+:root { color-scheme: light; }
+html, body, [data-testid="stAppViewContainer"], .stApp {
+    background: #f4f8fa !important;
+    color: #162c36 !important;
+}
+[data-testid="stHeader"] { background: #f4f8fa !important; }
+[data-testid="stToolbar"] { color: #142f3b !important; }
+.block-container { max-width: 1320px; padding: 1.55rem 2.25rem 5rem; }
+p, li, .stMarkdown { line-height: 1.55; }
+h1, h2, h3, h4 { color: #143542 !important; letter-spacing: -.025em; }
+/* Sidebar */
+[data-testid="stSidebar"], [data-testid="stSidebar"] > div {
+    background: #ffffff !important;
+}
+[data-testid="stSidebar"] { border-right: 1px solid #d4e2e7 !important; }
+[data-testid="stSidebar"] * { color: #193541; }
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p { color: #234858 !important; font-weight: 650; }
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p { color: #526c79 !important; }
+[data-testid="stSidebar"] h2 { margin-bottom: .2rem; }
+/* Field labels and controls */
+[data-testid="stWidgetLabel"] p { font-weight: 650 !important; color: #234451 !important; }
+[data-baseweb="select"] > div, [data-baseweb="input"] > div,
+[data-testid="stFileUploader"], [data-testid="stFileUploaderDropzone"] {
+    background: #ffffff !important; color: #14313c !important;
+    border-color: #bacfd6 !important; border-radius: 10px !important;
+}
+[data-baseweb="select"] * { color: #14313c !important; }
+[data-baseweb="popover"] { background: white !important; }
+[data-testid="stRadio"] label { padding: .12rem 0; }
+[data-testid="stRadio"] p, [data-testid="stCheckbox"] p { color: #203e4c !important; }
+/* Major buttons */
+.stButton button[kind="primary"], .stDownloadButton button[kind="primary"] {
+    background: #096f62 !important; border: 1px solid #096f62 !important;
+    color: white !important; font-weight: 700 !important; border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(5, 98, 89, .12);
+}
+.stButton button, .stDownloadButton button {
+    border-radius: 10px !important; border-color: #b7cfd5 !important;
+    font-weight: 600 !important;
+}
+/* Tabs, metrics, visual section cards */
+[data-testid="stTabs"] [role="tablist"] { gap: .6rem; border-bottom: 1px solid #d7e4e9; }
+[data-testid="stTabs"] button { font-weight: 700; color: #315461; }
+[data-testid="stTabs"] button[aria-selected="true"] { color: #006f62 !important; }
+[data-testid="stMetric"] {
+    background: white; border: 1px solid #d2e2e5;
+    border-top: 4px solid #0c9b81; border-radius: 13px;
+    padding: 1.05rem 1.2rem; box-shadow: 0 4px 15px rgba(17,61,75,.045);
+}
+[data-testid="stMetricLabel"] p { color: #47606b !important; font-weight: 650; }
+[data-testid="stMetricValue"] { color: #123a43 !important; }
+[data-testid="stAlert"] { border-radius: 10px; }
+[data-testid="stImage"] img { border-radius: 12px; }
+[data-testid="stExpander"] { background: #fff; border-radius: 12px; }
+/* Hero uses one dark accent on a predominantly light, accessible site */
+.us-hero {
+    background: linear-gradient(111deg, #073f49 0%, #086456 72%, #0b7c65 100%);
+    color: #fff !important; border-radius: 20px; padding: 31px 39px 35px;
+    margin: 2px 0 21px; box-shadow: 0 12px 27px rgba(13,75,76,.15);
+    position: relative; overflow: hidden;
+}
+.us-hero:after { content: ''; position: absolute; width: 280px; height: 280px;
+    right: -60px; top: -138px; border-radius: 50%; border: 50px solid rgba(255,255,255,.075); }
+.us-eyebrow { font-size: .76rem; font-weight: 780; color: #adf9d5 !important; letter-spacing: .15em; margin-bottom: .5rem; }
+.us-hero h1 { font-size: clamp(2.4rem,4.5vw,3.5rem); color: #fff !important; letter-spacing:-.045em; margin: 0; line-height: 1.12; }
+.us-hero p { color: #e5fff4 !important; font-size: 1.07rem; margin: .8rem 0 0; max-width: 740px; line-height: 1.65; }
+.us-kicker { color: #0b7567 !important; font-size: .77rem; font-weight: 800;
+    text-transform: uppercase; letter-spacing: .12em; margin: .75rem 0 .22rem; }
+.us-note { background: #eaf5f3; border-left: 4px solid #0a8b77; border-radius: 8px;
+    padding: 13px 16px; color: #24515b; margin: 12px 0 16px; }
+.us-steps { display: flex; gap: .85rem; flex-wrap: wrap; margin: .2rem 0 1.25rem; }
+.us-step { flex: 1 1 190px; background: #fff; border: 1px solid #d5e5e7;
+    padding: 16px 16px; border-radius: 13px; color: #254652; font-weight: 600; }
+.us-step b { display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%; width: 26px; height: 26px; color: #fff; background: #0c8371; margin-right: 9px; }
+.us-footnote {font-size: .84rem; color: #5b7480; }
+/* Avoid poor contrast for markdown in custom components */
+.us-hero *, .us-step *, .us-note * { box-sizing: border-box; }
+@media (max-width: 750px) {
+    .block-container {padding: 1rem .95rem 3rem;}
+    .us-hero {padding: 24px 22px;}
+    .us-hero h1 {font-size: 2.35rem;}
+    .us-steps { gap: .45rem; }
+}
 </style>""", unsafe_allow_html=True)
-st.markdown('<div class="hero"><small>GEOSPATIAL INTELLIGENCE · SENIOR CAPSTONE</small><h1>URBANSCOPE <span style="color:#9ef0c5">◈</span></h1><p>Discover patterns in the landscape. Classify urban development and vegetation across satellite imagery.</p></div>',unsafe_allow_html=True)
+
+st.markdown("""<div class="us-hero">
+<div class="us-eyebrow">URBANSCOPE  /  LAND-COVER EXPLORER</div>
+<h1>See the bigger picture.</h1>
+<p>Turn satellite and aerial imagery into a clearer view of the landscape. Highlight likely vegetation or built-up areas, compare the results, and export your analysis—all in your browser.</p>
+</div>""", unsafe_allow_html=True)
+
 with st.sidebar:
-    st.header('Analysis settings')
-    st.caption('01 / Configure classification')
+    st.markdown('### ⚙️ Analysis settings')
+    st.caption('YOUR CLASSIFICATION CONTROLS')
     mode=st.radio('Target land cover',['Forest','Urban'])
     method=st.selectbox('Classification method',['Traditional image analysis (RGB / Landsat)'])
     sensitivity=st.slider('RGB detection sensitivity',0,100,50,help='Lower values produce a stricter, more conservative RGB mask. Landsat NDVI/NDBI uses fixed thresholds.')
     opacity=st.slider('Overlay opacity',0.15,0.90,0.55)
     st.caption('RGB classification is a visual estimate, especially unreliable for brown/leaf-off trees. Upload an ordered Landsat B1–B6 GeoTIFF for NDVI/NDBI analysis.')
 
-tab_analysis,tab_history,tab_about=st.tabs(['Analyze imagery','Saved analyses','Project / limitations'])
+tab_analysis,tab_history,tab_about=st.tabs(['🗺️  Analyze imagery','🗂️  Saved analyses','ⓘ  About & limitations'])
 with tab_analysis:
+    st.markdown('<div class="us-kicker">01 / Start an analysis</div><div class="us-steps"><div class="us-step"><b>1</b> Select imagery</div><div class="us-step"><b>2</b> Choose land cover</div><div class="us-step"><b>3</b> Explore &amp; export</div></div>', unsafe_allow_html=True)
     source=st.radio('Select an image source',['Upload image','Choose location on map'],horizontal=True)
     raster=None
     if source=='Upload image':
@@ -87,7 +165,8 @@ with tab_analysis:
         except Exception as exc: st.error(f'Map imagery request failed: {exc}')
     if raster is not None:
         st.divider()
-        st.markdown('### Analysis results')
+        st.markdown('<div class="us-kicker">02 &nbsp; / &nbsp; Your analysis</div>',unsafe_allow_html=True)
+        st.subheader('Analysis results')
         rgb=raster.rgb
         if rgb.shape[0]*rgb.shape[1]>7_000_000:
             st.warning('Large image: processing a reduced preview; downsampled pixel-level classification and boundaries are approximate.')
@@ -116,6 +195,7 @@ with tab_analysis:
             c1.metric('Target coverage',f"{stats['coverage_percent']:.2f}%")
             c2.metric('Detected pixels',f"{stats['selected_pixels']:,}")
             c3.metric('Detected area',f"{stats['area_square_kilometers']:.4f} km²" if stats['area_square_kilometers'] is not None else 'Unknown (no geographic scale)')
+            st.markdown('<div class="us-kicker">03 &nbsp; / &nbsp; Visual comparison</div>',unsafe_allow_html=True)
             st.subheader('Explore the classified landscape')
             st.caption('Drag the reveal slider to compare the analysis (left) against original imagery (right).')
             reveal = st.slider('Comparison reveal (%)', 0, 100, 50, key='comparison_reveal', help='0 = original image only; 100 = classified overlay only.')
@@ -127,11 +207,13 @@ with tab_analysis:
             if 0 < split < rgb.shape[1]:
                 comparison_img[:, max(0,split-2):min(rgb.shape[1],split+2)] = [245, 249, 243]
             st.image(comparison_img, caption=f'Classification overlay {reveal}% · Original image {100-reveal}%', use_container_width=True)
+            st.markdown('#### Inspect the result')
             a,b=st.columns(2)
             a.image(overlay,caption='Classification overlay',use_container_width=True)
             b.image((mask*255).astype('uint8'),caption='Binary classification mask',use_container_width=True)
             st.bar_chart(pd.DataFrame({'Percent':[stats['coverage_percent'],100-stats['coverage_percent']]},index=[mode,'Other / unclassified']))
             st.caption('Other / unclassified does not mean the opposite land-cover class. Urban and forest classification are independent selections. NDVI vegetation may include grass/crops, not just forest.')
+            st.markdown('#### Export your analysis')
             st.download_button('Download overlay PNG',png_bytes(overlay),'urbanscope_overlay.png','image/png')
             st.download_button('Download mask PNG',mask_png(mask),'urbanscope_mask.png','image/png')
             if raster.transform is not None and raster.crs is not None:
